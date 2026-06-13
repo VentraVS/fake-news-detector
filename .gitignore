@@ -1,0 +1,23 @@
+# Python virtual environment — never upload this
+venv/
+.venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Model files — too large for GitHub
+model/model.pkl
+model/vectorizer.pkl
+model.pkl
+vectorizer.pkl
+
+# Dataset CSV files — too large, link to Kaggle instead
+data/*.csv
+
+# VS Code settings
+.vscode/
+
+# Environment variables (passwords etc)
+.env
+*.env

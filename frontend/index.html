@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fake News Detector</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #1a1a2e;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: #5b9bd5;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #888;
+      font-size: 0.95rem;
+      margin-bottom: 32px;
+    }
+
+    .card {
+      background: #16213e;
+      border: 1px solid #2a2a4a;
+      border-radius: 12px;
+      padding: 28px;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      background: #0f0f23;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      color: #e0e0e0;
+      font-size: 0.95rem;
+      padding: 14px;
+      resize: vertical;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus { border-color: #5b9bd5; }
+
+    button {
+      margin-top: 14px;
+      width: 100%;
+      padding: 13px;
+      background: #5b9bd5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover   { background: #4a8ac4; }
+    button:disabled { background: #333; cursor: not-allowed; }
+
+    #result { margin-top: 24px; display: none; }
+
+    .verdict {
+      text-align: center;
+      padding: 18px;
+      border-radius: 10px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .verdict.fake { background: #3a0a0a; color: #ff6b6b; border: 1px solid #8b1a1a; }
+    .verdict.real { background: #0a2a0a; color: #51cf66; border: 1px solid #1a6b1a; }
+
+    .conf-label {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 6px;
+    }
+
+    .conf-bar-bg {
+      height: 8px;
+      background: #0f0f23;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+
+    .conf-bar {
+      height: 8px;
+      border-radius: 4px;
+      transition: width 0.6s ease;
+    }
+
+    .conf-bar.fake { background: #ff6b6b; }
+    .conf-bar.real { background: #51cf66; }
+
+    .words-title {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 10px;
+    }
+
+    .words-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .word-pill {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .word-pill.fake { background: #3a0a0a; color: #ff9999; border: 1px solid #5a1a1a; }
+    .word-pill.real { background: #0a2a0a; color: #99ffaa; border: 1px solid #1a5a1a; }
+
+    .spinner {
+      text-align: center;
+      color: #5b9bd5;
+      padding: 20px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🔍 Fake News Detector</h1>
+  <p class="subtitle">Paste a news article below to check if it's real or fake</p>
+
+  <div class="card">
+    <textarea id="articleInput" placeholder="Paste article headline and body here..."></textarea>
+    <button id="analyseBtn" onclick="analyse()">Analyse Article</button>
+
+    <div class="spinner" id="spinner">Analysing...</div>
+
+    <div id="result">
+      <div class="verdict" id="verdict"></div>
+
+      <div class="conf-label">Confidence</div>
+      <div class="conf-bar-bg">
+        <div class="conf-bar" id="confBar" style="width:0%"></div>
+      </div>
+
+      <div class="words-title">Top words that influenced this verdict</div>
+      <div class="words-wrap" id="wordPills"></div>
+    </div>
+  </div>
+
+  <script>
+    async function analyse() {
+      const text = document.getElementById('articleInput').value.trim()
+
+      if (!text) {
+        alert('Please paste an article first.')
+        return
+      }
+
+      // Show spinner, hide result, disable button
+      document.getElementById('spinner').style.display = 'block'
+      document.getElementById('result').style.display  = 'none'
+      document.getElementById('analyseBtn').disabled   = true
+
+      try {
+        const res  = await fetch('/predict', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ text })
+        })
+        const data = await res.json()
+
+        const isFake  = data.label === 'FAKE'
+        const cssClass = isFake ? 'fake' : 'real'
+        const icon     = isFake ? '⚠' : '✓'
+
+        // Verdict badge
+        const verdict = document.getElementById('verdict')
+        verdict.textContent  = `${icon} ${data.label} — ${data.confidence}% confidence`
+        verdict.className    = `verdict ${cssClass}`
+
+        // Confidence bar
+        const bar = document.getElementById('confBar')
+        bar.style.width = data.confidence + '%'
+        bar.className   = `conf-bar ${cssClass}`
+
+        // Word pills
+        const pillsContainer = document.getElementById('wordPills')
+        pillsContainer.innerHTML = ''
+        if (data.top_words && data.top_words.length) {
+          data.top_words.forEach(word => {
+            const pill = document.createElement('span')
+            pill.className   = `word-pill ${cssClass}`
+            pill.textContent = word
+            pillsContainer.appendChild(pill)
+          })
+        }
+
+        document.getElementById('result').style.display = 'block'
+
+      } catch (err) {
+        alert('Something went wrong. Make sure the server is running.')
+        console.error(err)
+      } finally {
+        document.getElementById('spinner').style.display = 'none'
+        document.getElementById('analyseBtn').disabled   = false
+      }
+    }
+
+    // Allow Ctrl+Enter to submit
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.key === 'Enter') analyse()
+    })
+  </script>
+
+</body>
+</html>

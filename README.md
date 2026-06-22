@@ -34,3 +34,6 @@ ISOT Fake News Dataset from Kaggle (not included — download separately)
 - Top words that influenced the prediction
 - Prediction history stored in Oracle DB
 - Chrome extension for in-browser detection
+
+## Author
+Veena Samyutha Ventrapragada

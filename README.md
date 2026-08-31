@@ -19,7 +19,7 @@ JavaScript frontend, Oracle DB integration, and Chrome extension.
 
 ## Setup
 ```bash
-git clone https://github.com/yourusername/fake-news-detector
+git clone https://github.com/VentraVS/fake-news-detector
 cd fake-news-detector
 pip install -r requirements.txt
 python train_model.py
